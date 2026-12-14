@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0b0d">
+<title>clipper</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238aa4ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='2' width='8' height='4' rx='1'/%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'/%3E%3C/svg%3E">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    color-scheme: dark;
+    --bg: #0a0b0d;
+    --panel: #101216;
+    --panel-hover: #16191e;
+    --border: #22262d;
+    --border-strong: #2e333c;
+    --text: #e8eaee;
+    --muted: #8b929e;
+    --faint: #5c636e;
+    --accent: #8aa4ff;
+    --live: #4ade80;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --radius: 14px;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--bg);
+    background-image: radial-gradient(60rem 28rem at 50% -12%, #151a24 0%, transparent 70%);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    height: 100dvh;
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: clamp(12px, 2.2vw, 22px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    padding: 0 2px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-right: 2px;
+  }
+  .brand svg { width: 18px; height: 18px; color: var(--accent); }
+
+  .room {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .room:hover { color: var(--text); border-color: var(--border-strong); background: var(--panel-hover); }
+  .room svg { width: 12px; height: 12px; opacity: .7; }
+
+  .spacer { flex: 1 1 auto; }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    padding: 0 3px;
+  }
+  .status .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--faint);
+    transition: background .2s, box-shadow .2s;
+  }
+  .status[data-state="live"] .dot { background: var(--live); box-shadow: 0 0 0 3px rgba(74, 222, 128, .14); }
+  .status[data-state="connecting"] .dot { background: var(--warn); animation: blink 1.2s ease-in-out infinite; }
+  .status[data-state="offline"] .dot { background: var(--danger); animation: blink 1.2s ease-in-out infinite; }
+
+  @keyframes blink { 50% { opacity: .35; } }
+
+  .btn {
+    appearance: none;
+    -webkit-appearance: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 13px;
+    min-width: 64px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .btn:hover { background: var(--panel-hover); border-color: var(--border-strong); }
+  .btn:active { transform: translateY(.5px); }
+  .btn.ghost { background: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--text); background: var(--panel); }
+  .btn:focus-visible, .room:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .editor {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .editor:focus-within {
+    border-color: #36405a;
+    box-shadow: 0 0 0 3px rgba(138, 164, 255, .07);
+  }
+
+  textarea {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    resize: none;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.65;
+    padding: clamp(16px, 3vw, 28px);
+    caret-color: var(--accent);
+    tab-size: 4;
+  }
+  textarea::placeholder { color: var(--faint); }
+  textarea::-webkit-scrollbar { width: 10px; height: 10px; }
+  textarea::-webkit-scrollbar-thumb {
+    background: #2a2f38;
+    border-radius: 99px;
+    border: 3px solid var(--panel);
+  }
+  textarea::-webkit-scrollbar-thumb:hover { background: #363c46; }
+
+  .bottom {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 4px;
+    color: var(--faint);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: max(26px, env(safe-area-inset-bottom));
+    transform: translate(-50%, 10px);
+    background: #1b1f26;
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 99px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    z-index: 10;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 560px) {
+    .app { gap: 11px; }
+    .hint { display: none; }
+    .brand span { display: none; }
+    .btn { padding: 7px 11px; min-width: 0; }
+    .status { order: 5; margin-left: auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="8" y="2" width="8" height="4" rx="1"></rect>
+        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+      </svg>
+      <span>clipper</span>
+    </div>
+
+    <button class="room" id="roomBtn" type="button" title="Copy this link">
+      <span id="roomName">/…</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+      </svg>
+    </button>
+
+    <div class="spacer"></div>
+
+    <div class="status" id="status" data-state="connecting" role="status" aria-live="polite">
+      <span class="dot"></span>
+      <span id="statusText">Connecting</span>
+    </div>
+
+    <button class="btn" id="copyBtn" type="button">Copy</button>
+    <a class="btn ghost" href="/" title="Start a new clipboard">New</a>
+  </header>
+
+  <section class="editor">
+    <textarea id="clip" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="Paste or type anything… it syncs live for everyone on this link." aria-label="Shared clipboard"></textarea>
+  </section>
+
+  <footer class="bottom">
+    <span id="count">0 characters</span>
+    <span class="hint">shared live · anyone with the link can edit</span>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const clip = document.getElementById("clip");
+  const roomName = document.getElementById("roomName");
+  const roomBtn = document.getElementById("roomBtn");
+  const copyBtn = document.getElementById("copyBtn");
+  const statusEl = document.getElementById("status");
+  const statusText = document.getElementById("statusText");
+  const countEl = document.getElementById("count");
+  const toastEl = document.getElementById("toast");
+
+  const room = decodeURIComponent(location.pathname.replace(/^\/+/, ""));
+  if (!room) return;
+
+  roomName.textContent = "/" + room;
+  document.title = "/" + room + " · clipper";
+
+  let ws = null;
+  let reconnectTimer = 0;
+  let debounceTimer = 0;
+  let retries = 0;
+  let dirty = false;
+  let toastTimer = 0;
+
+  function setStatus(state, label) {
+    statusEl.dataset.state = state;
+    statusText.textContent = label;
+  }
+
+  function updateCount() {
+    const n = clip.value.length;
+    countEl.textContent = n.toLocaleString() + (n === 1 ? " character" : " characters");
+  }
+
+  function setValue(next) {
+    if (clip.value === next) return;
+    const focused = document.activeElement === clip;
+    const start = clip.selectionStart;
+    const end = clip.selectionEnd;
+    const scroll = clip.scrollTop;
+    clip.value = next;
+    clip.scrollTop = scroll;
+    if (focused) {
+      clip.setSelectionRange(Math.min(start, next.length), Math.min(end, next.length));
+    }
+    updateCount();
+  }
+
+  function send() {
+    dirty = true;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    try {
+      ws.send(clip.value);
+      dirty = false;
+    } catch (_) {}
+  }
+
+  function queueSend() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(send, 120);
+  }
+
+  function connect() {
+    clearTimeout(reconnectTimer);
+    setStatus("connecting", "Connecting");
+
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const socket = new WebSocket(proto + "//" + location.host + "/ws/" + encodeURIComponent(room));
+    ws = socket;
+
+    socket.onopen = () => {
+      if (ws !== socket) return;
+      retries = 0;
+      setStatus("live", "Live");
+      if (dirty) send();
+    };
+
+    socket.onmessage = (event) => {
+      if (ws !== socket || typeof event.data !== "string") return;
+      setValue(event.data);
+    };
+
+    socket.onclose = () => {
+      if (ws !== socket) return;
+      ws = null;
+      setStatus("offline", "Reconnecting");
+      const delay = Math.min(5000, 300 * Math.pow(1.7, retries++));
+      reconnectTimer = setTimeout(connect, delay + Math.random() * 250);
+    };
+
+    socket.onerror = () => socket.close();
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {}
+    try {
+      const helper = document.createElement("textarea");
+      helper.value = text;
+      helper.style.position = "fixed";
+      helper.style.opacity = "0";
+      document.body.appendChild(helper);
+      helper.select();
+      const ok = document.execCommand("copy");
+      helper.remove();
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+  }
+
+  clip.addEventListener("input", () => {
+    updateCount();
+    dirty = true;
+    queueSend();
+  });
+
+  copyBtn.addEventListener("click", async () => {
+    if (!clip.value) {
+      toast("Nothing to copy");
+      return;
+    }
+    const ok = await copyText(clip.value);
+    toast(ok ? "Copied to clipboard" : "Copy failed");
+    if (ok) {
+      const original = copyBtn.textContent;
+      copyBtn.textContent = "Copied";
+      setTimeout(() => { copyBtn.textContent = original; }, 1200);
+    }
+  });
+
+  roomBtn.addEventListener("click", async () => {
+    const ok = await copyText(location.href);
+    toast(ok ? "Link copied" : "Copy failed");
+  });
+
+  window.addEventListener("pagehide", () => {
+    clearTimeout(debounceTimer);
+    send();
+  });
+
+  updateCount();
+  if (window.matchMedia("(pointer: fine)").matches) clip.focus();
+  connect();
+})();
+</script>
+</body>
+</html>
